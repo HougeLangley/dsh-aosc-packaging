@@ -213,6 +213,8 @@ Required rules (use the official code when the rule maps to one, else `L###`):
 | W121 | warning | commit message does not match `^[a-z0-9][a-z0-9+.-]*: ` |
 | W122 | warning | commit subject longer than 72 characters |
 | L019 | info | `PKGDEP` empty (legal for meta packages, so info only) |
+| L020 | warning | Cargo staticlib build does not cleanse injected LLVM bitcode/LTO flags |
+| L021 | warning | `REL` is declared in `autobuild/defines` instead of `spec` |
 
 Known `ABTYPE` set: `self, autotools, cmake, waf, plainmake, haskell, perl, python, qtproj, ruby, gomod, rust, npm, meson`.
 (`cargo` is not a separate template on current Autobuild4 — Rust packages use `rust`.)

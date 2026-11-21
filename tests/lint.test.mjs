@@ -234,6 +234,19 @@ test('empty SRCS without DUMMYSRC triggers L002', async (t) => {
   assert.ok(codes(result).includes('L002'))
 })
 
+test('REL in autobuild/defines triggers L021 and points to spec', async (t) => {
+  const packageDir = await makePackage(t, {
+    'autobuild/defines': `${VALID_DEFINES}REL=1\n`,
+  })
+  const result = await lintPackage({ dir: packageDir })
+
+  const issue = result.issues.find((issue) => issue.code === 'L021')
+  assert.ok(issue)
+  assert.equal(issue.severity, 'warning')
+  assert.equal(issue.file, 'autobuild/defines')
+  assert.match(issue.fix, /spec/)
+})
+
 test('a non-existent package directory throws with the path', async () => {
   const missing = join(tmpdir(), `aosc-lint-missing-${process.pid}-${Date.now()}`)
   await assert.rejects(
