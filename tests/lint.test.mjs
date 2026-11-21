@@ -247,6 +247,29 @@ test('REL in autobuild/defines triggers L021 and points to spec', async (t) => {
   assert.match(issue.fix, /spec/)
 })
 
+test('hard-coded current-version VCS tag triggers L022', async (t) => {
+  const packageDir = await makePackage(t, {
+    spec: 'VER=4.0.4\nSRCS="git::commit=tags/v4.0.4::https://github.com/Nukesor/pueue"\nCHKSUMS="SKIP"\n',
+  })
+  const result = await lintPackage({ dir: packageDir })
+
+  const issue = result.issues.find((issue) => issue.code === 'L022')
+  assert.ok(issue)
+  assert.equal(issue.severity, 'error')
+  assert.equal(result.ok, false)
+  assert.match(issue.fix, /tags\/v\$VER/)
+})
+
+test('dynamic VCS tags and unrelated pinned commits do not trigger L022', async (t) => {
+  for (const ref of ['tags/v$VER', 'deadbeef']) {
+    const packageDir = await makePackage(t, {
+      spec: `VER=4.0.4\nSRCS="git::commit=${ref}::https://github.com/Nukesor/pueue"\nCHKSUMS="SKIP"\n`,
+    })
+    const result = await lintPackage({ dir: packageDir })
+    assert.equal(result.issues.some((issue) => issue.code === 'L022'), false)
+  }
+})
+
 test('a non-existent package directory throws with the path', async () => {
   const missing = join(tmpdir(), `aosc-lint-missing-${process.pid}-${Date.now()}`)
   await assert.rejects(

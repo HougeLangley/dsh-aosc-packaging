@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.6] - 2026-11-21
+
+### Added
+
+- Lint rule `L022` rejects a VCS tag that hard-codes the current `VER`, preventing an automatic version bump from building old source under new package metadata. Dynamic tags such as `tags/v$VER` and unrelated pinned commits remain valid.
+
 ## [0.1.5] - 2026-11-21
 
 ### Added
@@ -32,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - English and Simplified Chinese locale metadata (`locale/en.json`, `locale/zh.json`) with a single-image detail document (`docs/DETAIL.md`, `docs/preview.svg`).
 - Plugin icon (`icon.svg`), README in English and Simplified Chinese, marketplace submission material (`docs/MARKETPLACE.md`), MIT license and this changelog.
 
+[0.1.6]: https://github.com/HougeLangley/dsh-aosc-packaging/releases/tag/v0.1.6
 [0.1.5]: https://github.com/HougeLangley/dsh-aosc-packaging/releases/tag/v0.1.5
 [0.1.0]: https://github.com/HougeLangley/dsh-aosc-packaging/releases/tag/v0.1.0
 
