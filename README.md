@@ -49,7 +49,7 @@ The bundle's `dsh.bundle` manifest points at `cordis.patch.yml`, which inserts o
 | --- | --- | --- | --- |
 | `aosc_inspect_package` | Parses `spec` and `autobuild/defines`, reports which optional `autobuild/` files exist, and embeds the lint result | No | No |
 | `aosc_lint_package` | Runs the static package and commit-message rules over a package directory | No | No |
-| `aosc_scaffold_package` | Validates inputs, then writes `spec` and `autobuild/defines` into `<treeRoot>/<pkgname>` and lints the result | No | Yes — only that package directory |
+| `aosc_scaffold_package` | Validates inputs, then writes `spec` and `autobuild/defines` into `<treeRoot>/<packageParent>/<pkgname>` and lints the result | No | Yes — only that package directory |
 | `aosc_checksum_source` | Streams each source URL through SHA-256, SHA-512 or SHA-1 and returns a `CHKSUMS=`-ready string | Yes — the URLs you pass | No, never touches disk |
 | `aosc_topic_plan` | Drafts the branch name, commit subject and body, PR title and body, BuildIt! commands and checklist for a topic | No | No |
 | `aosc_build_plan` | Returns the ordered `ciel` / `git` / `oma` / `p-vector` command plan with prerequisites and notes | No | No |
@@ -60,11 +60,11 @@ Input: `{ path }`. The result contains the resolved absolute path, a `layout` ob
 
 ### `aosc_lint_package`
 
-Input: `{ path, commitMessage?, strict? }`. The checker covers package identity and layout (`E101`–`E104`), `spec` sources and checksums (`L001`–`L007`), description style (`L008`, `L009`), `ABTYPE` and build files (`L010`–`L013`, `L017`, `L018`), patch naming (`L014`), shell quoting in `autobuild/*` scripts (`L015`), `/usr/local` overrides (`L016`), an empty `PKGDEP` information note (`L019`), and the topic commit format (`W121`, `W122`). `ok` is true when there are no errors, and in `strict` mode only when there are no warnings either. It is offline: the canonical `PKGSEC` list is an embedded snapshot.
+Input: `{ path, commitMessage?, strict? }`. The checker covers package identity and layout (`E101`–`E104`), `spec` sources and checksums (`L001`–`L007`), description style (`L008`, `L009`), `ABTYPE` and build files (`L010`–`L013`, `L017`, `L018`), patch naming (`L014`), shell quoting in `autobuild/*` scripts (`L015`), `/usr/local` overrides (`L016`), an empty `PKGDEP` information note (`L019`), and the topic commit format (`W121`, `W122`). `ok` is true when there are no errors, and in `strict` mode only when there are no warnings either. It is offline: the canonical `PKGSEC` list is a complete embedded Autobuild4 snapshot matched by exact full value, including explicit `non-free/` and `contrib/` entries. Invalid sections report `E104` as errors.
 
 ### `aosc_scaffold_package`
 
-Input: `{ treeRoot, pkgname, ver, section, description, sources, abtype, depends, buildDepends, recommends, noarch, rel, epoch, overwrite }`. Inputs are validated before anything is written; an existing package directory is refused unless `overwrite` is `true`. The response returns the full text of both generated files and the lint result, including the warning that `CHKSUMS="SKIP"` is a placeholder waiting for real digests. `$VER` inside a source URL is preserved literally in `spec`.
+Input: `{ treeRoot, packageParent?, pkgname, ver, section, description, sources, abtype, depends, buildDepends, recommends, noarch, rel, epoch, overwrite }`. For a real ABBS tree, pass a relative `packageParent` such as `app-utils`; for the third-party layout, pass `packages/runtime-ruby`. Absolute paths and `..` segments are rejected. Omitting `packageParent` retains the flat `<treeRoot>/<pkgname>` behavior for existing fixtures only. Inputs are validated before anything is written; an existing package directory is refused unless `overwrite` is `true`. The response returns the full text of both generated files and the lint result, including the warning that `CHKSUMS="SKIP"` is a placeholder waiting for real digests. `$VER` inside a source URL is preserved literally in `spec`.
 
 ### `aosc_checksum_source`
 
@@ -88,8 +88,8 @@ It links its own references (`spec-reference.md`, `defines-reference.md`, `workf
 
 ## Example prompts
 
-1. `Inspect ~/abbs/nano and tell me which lint errors would block the topic before I commit anything.`
-2. `Scaffold a new package hello at 2.12.1 in ~/abbs from https://ftp.gnu.org/gnu/hello/hello-$VER.tar.gz, then checksum that URL and give me the CHKSUMS line to paste in.`
+1. `Inspect ~/abbs/app-utils/hello and tell me which lint errors would block the topic before I commit anything.`
+2. `Scaffold a new package hello at 2.12.1 in ~/abbs with packageParent app-utils from https://ftp.gnu.org/gnu/hello/hello-$VER.tar.gz, then checksum that URL and give me the CHKSUMS line to paste in.`
 3. `Plan the nano 7.2 build-fix topic: branch name, commit message, PR body, and the /openpr command for BuildIt!.`
 
 Each one maps to tools described above: the first to `aosc_inspect_package` and `aosc_lint_package`, the second to `aosc_scaffold_package` plus `aosc_checksum_source`, the third to `aosc_topic_plan`. Add `aosc_build_plan` when you want the Ciel command sequence as well.
@@ -98,7 +98,7 @@ Each one maps to tools described above: the first to `aosc_inspect_package` and 
 
 - **No shell execution.** No tool spawns `ciel`, `git`, `oma`, `p-vector` or a shell. Commands are returned as strings; running them is your decision.
 - **One network path.** `aosc_checksum_source` sends HTTP(S) GET requests to exactly the URLs you pass, follows redirects, honours the timeout (default 20 s) and the call's abort signal, and caps each source at 256 MiB. Checksums are computed on the stream, so nothing is saved.
-- **One write path.** `aosc_scaffold_package` creates `spec` and `autobuild/defines` under `<treeRoot>/<pkgname>`, and nothing outside it. It refuses an existing directory unless `overwrite: true`.
+- **One write path.** `aosc_scaffold_package` creates `spec` and `autobuild/defines` under `<treeRoot>/<packageParent>/<pkgname>`, and nothing outside it. It refuses an existing directory unless `overwrite: true`.
 - **Read-only by default.** Inspect, lint, topic planning and build planning neither write nor fetch. Linting uses an embedded `PKGSEC` snapshot, not a live download.
 
 ## Scope and limits

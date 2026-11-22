@@ -155,3 +155,72 @@ test('single-character package names are accepted', async (t) => {
   assert.equal(result.packageDir, join(treeRoot, 'r'))
   assert.match(result.defines, /^PKGNAME=r$/m)
 })
+
+test('explicit packageParent supports real ABBS and third-party layouts', async (t) => {
+  const treeRoot = await makeTree(t)
+  const cases = [
+    { packageParent: 'app-utils', pkgname: 'hello', section: 'utils', abtype: 'autotools' },
+    { packageParent: 'packages/runtime-ruby', pkgname: 'ruby', section: 'ruby', abtype: 'ruby' },
+  ]
+
+  for (const { packageParent, pkgname, section, abtype } of cases) {
+    const result = await scaffoldPackage({
+      treeRoot,
+      packageParent,
+      pkgname,
+      ver: '1',
+      section,
+      abtype,
+      description: 'A layout test package',
+    })
+    assert.equal(result.packageDir, join(treeRoot, packageParent, pkgname))
+    assert.equal((await stat(result.packageDir)).isDirectory(), true)
+    assert.equal((await stat(join(treeRoot, packageParent, pkgname, 'spec'))).isFile(), true)
+  }
+})
+
+test('packageParent rejects absolute paths and parent traversal before writing', async (t) => {
+  const root = await makeTree(t)
+  const treeRoot = join(root, 'tree')
+  const invalidParents = [
+    join(root, 'absolute'),
+    '../escape',
+    'app-utils/../../escape',
+    '..',
+    'C:\\escape',
+  ]
+
+  for (const packageParent of invalidParents) {
+    await assert.rejects(
+      () => scaffoldPackage({
+        treeRoot,
+        packageParent,
+        pkgname: 'hello',
+        ver: '1',
+        section: 'utils',
+        description: 'A path validation package',
+      }),
+      /packageParent/,
+    )
+  }
+  await assert.rejects(() => stat(treeRoot))
+  await assert.rejects(() => stat(join(root, 'absolute')))
+  await assert.rejects(() => stat(join(root, 'escape')))
+})
+
+test('scaffold accepts every documented Autobuild4 build type', async (t) => {
+  const treeRoot = await makeTree(t)
+  for (const abtype of ['autosetup', 'cmakeninja', 'pep517', 'dune', 'dummy']) {
+    const result = await scaffoldPackage({
+      treeRoot,
+      packageParent: 'app-utils',
+      pkgname: `${abtype}-demo`,
+      ver: '1',
+      section: 'utils',
+      abtype,
+      description: 'A build type test package',
+    })
+    assert.match(result.defines, new RegExp(`^ABTYPE=${abtype}$`, 'm'))
+    assert.equal(result.lint.issues.some((issue) => issue.code === 'L011'), false)
+  }
+})

@@ -12,7 +12,7 @@ Sources for this file: `references/sources.md` entries `W-AB3`, `W-STYLING`, `W-
 | Variable | Required | Value | Rule |
 | --- | --- | --- | --- |
 | `PKGNAME` | yes | package name | Lowercase, no underscore, matches `^[a-z0-9][a-z0-9+.-]*$`; single-character names are valid (upstream example `r`). |
-| `PKGSEC` | yes | section | Must be a canonical section from Autobuild4's `sets/section`; anything else raises a QA warning. Not required to match the directory name (`desktop-wm/i3` uses `x11`). |
+| `PKGSEC` | yes | section | Must exactly match a complete entry from Autobuild4's `sets/section`, including explicit `non-free/` or `contrib/` entries; anything else raises QA error `E104`. Not required to match the directory name (`desktop-wm/i3` uses `x11`). |
 | `PKGDES` | yes | one-line description | Start with a capital letter, no trailing period or punctuation. Descriptive, not definitive: `Library with common API for various MATE modules`, not `MATE Desktop Library`. |
 | `ABHOST` | no | `noarch` | Marks the package architecture-independent. |
 

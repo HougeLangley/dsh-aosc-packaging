@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.7] - 2026-11-22
+
+### Fixed
+
+- `aosc_scaffold_package` accepts an explicit relative `packageParent` for real ABBS and third-party section/package layouts, rejects absolute paths and parent traversal, and retains flat-fixture compatibility when it is omitted.
+- Added the documented `autosetup`, `cmakeninja`, `pep517`, `dune` and `dummy` build types to lint and scaffold validation.
+- Replaced inferred `non-free/` and `contrib/` section handling with an exact 193-entry Autobuild4 `sets/section` snapshot, fixing `LxQt` case and unsupported-prefix mismatches.
+- Invalid `PKGSEC` now reports `E104` as an error in both default and strict lint modes.
+
 ## [0.1.6] - 2026-11-21
 
 ### Added
@@ -38,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - English and Simplified Chinese locale metadata (`locale/en.json`, `locale/zh.json`) with a single-image detail document (`docs/DETAIL.md`, `docs/preview.svg`).
 - Plugin icon (`icon.svg`), README in English and Simplified Chinese, marketplace submission material (`docs/MARKETPLACE.md`), MIT license and this changelog.
 
+[0.1.7]: https://github.com/HougeLangley/dsh-aosc-packaging/releases/tag/v0.1.7
 [0.1.6]: https://github.com/HougeLangley/dsh-aosc-packaging/releases/tag/v0.1.6
 [0.1.5]: https://github.com/HougeLangley/dsh-aosc-packaging/releases/tag/v0.1.5
 [0.1.0]: https://github.com/HougeLangley/dsh-aosc-packaging/releases/tag/v0.1.0

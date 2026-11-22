@@ -191,7 +191,7 @@ Required rules (use the official code when the rule maps to one, else `L###`):
 | E101 | error | missing `spec` |
 | E102 | error | missing `autobuild/defines` |
 | E103 | error | `PKGNAME` violates `^[a-z0-9][a-z0-9+.-]*$` (p-vector allows the single-character package `r`) |
-| E104 | warning | `PKGSEC` not in the canonical section set |
+| E104 | error | `PKGSEC` not in the canonical section set |
 | L001 | error | `VER` missing |
 | L002 | error | neither `SRCS` nor `DUMMYSRC=1` |
 | L003 | error | `SRCS` entry with a `tbl`/`file` source but no matching checksum |
@@ -217,10 +217,10 @@ Required rules (use the official code when the rule maps to one, else `L###`):
 | L021 | warning | `REL` is declared in `autobuild/defines` instead of `spec` |
 | L022 | error | VCS `commit` ref hard-codes the current `VER` instead of using `$VER` |
 
-Known `ABTYPE` set: `self, autotools, cmake, waf, plainmake, haskell, perl, python, qtproj, ruby, gomod, rust, npm, meson`.
+Known `ABTYPE` set: `self, autotools, autosetup, cmake, cmakeninja, waf, plainmake, haskell, perl, python, pep517, qtproj, ruby, gomod, rust, npm, dune, meson, dummy`.
 (`cargo` is not a separate template on current Autobuild4 — Rust packages use `rust`.)
-Canonical `PKGSEC` set: fetch once from `https://raw.githubusercontent.com/AOSC-Dev/autobuild4/master/sets/section`
-and embed a static fallback copy in `lib/lint.js` (a snapshot is fine; note the source URL in a comment).
+Canonical `PKGSEC` set: fetch the complete list once from `https://raw.githubusercontent.com/AOSC-Dev/autobuild4/master/sets/section`
+and embed a static fallback copy in `lib/lint.js` (a snapshot is fine; note the source URL in a comment). Match the full value exactly, including explicit `non-free/` and `contrib/` entries; never infer prefixed values from the main set.
 
 Parsing rules: shell-assignment files may contain comments, quoted multi-line values and
 backslash continuations; a malformed line is an E101/E102 issue with its line number, not a crash.
@@ -229,16 +229,16 @@ backslash continuations; a malformed line is an E101/E102 issue with its line nu
 
 Input:
 ```json
-{ "treeRoot": "/abs/tree", "pkgname": "hello", "ver": "2.12.1", "section": "utils",
+{ "treeRoot": "/abs/tree", "packageParent": "app-utils", "pkgname": "hello", "ver": "2.12.1", "section": "utils",
   "description": "A hello world demo program", "sources": ["https://ftp.gnu.org/gnu/hello/hello-$VER.tar.gz"],
   "abtype": "autotools", "depends": ["glibc"], "buildDepends": [], "recommends": [],
   "noarch": false, "rel": null, "epoch": null, "overwrite": false }
 ```
-`treeRoot` is the ABBS tree checkout; the package directory is `<treeRoot>/<pkgname>`.
+`treeRoot` is the ABBS tree checkout. For real trees, `packageParent` is an explicit relative parent such as `app-utils` or `packages/runtime-ruby`, and the package directory is `<treeRoot>/<packageParent>/<pkgname>`. Absolute paths and `..` segments are rejected. Omitting `packageParent` retains `<treeRoot>/<pkgname>` only for existing flat fixtures.
 `depends`/`buildDepends`/`recommends` accept an array or a space-separated string.
 `$VER` in sources must be preserved literally in `spec`.
 
-Behavior: validate inputs first (name regex, section, description style) and throw a
+Behavior: validate inputs first (name regex, section, relative packageParent path, description style) and throw a
 comma-joined message before touching disk; refuse an existing directory unless
 `overwrite === true`; create `spec` and `autobuild/defines`; run the linter on the result.
 

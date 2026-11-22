@@ -270,6 +270,50 @@ test('dynamic VCS tags and unrelated pinned commits do not trigger L022', async 
   }
 })
 
+test('all documented Autobuild4 build types are accepted', async (t) => {
+  for (const abtype of ['autosetup', 'cmakeninja', 'pep517', 'dune', 'dummy']) {
+    const packageDir = await makePackage(t, {
+      'autobuild/defines': VALID_DEFINES.replace('ABTYPE=autotools', `ABTYPE=${abtype}`),
+    })
+    const result = await lintPackage({ dir: packageDir, strict: true })
+    assert.equal(result.ok, true, `${abtype}: ${JSON.stringify(result.issues)}`)
+    assert.equal(result.issues.some((issue) => issue.code === 'L011'), false)
+  }
+})
+
+test('PKGSEC matches the complete official value exactly', async (t) => {
+  const validDir = await makePackage(t, {
+    'autobuild/defines': VALID_DEFINES.replace('PKGSEC=utils', 'PKGSEC=non-free/LxQt'),
+  })
+  const valid = await lintPackage({ dir: validDir, strict: true })
+  assert.equal(valid.ok, true, JSON.stringify(valid.issues))
+
+  for (const pkgsec of ['non-free/LXQt', 'non-free/COSMIC']) {
+    const packageDir = await makePackage(t, {
+      'autobuild/defines': VALID_DEFINES.replace('PKGSEC=utils', `PKGSEC=${pkgsec}`),
+    })
+    const result = await lintPackage({ dir: packageDir })
+    const issue = result.issues.find((entry) => entry.code === 'E104')
+    assert.ok(issue, `${pkgsec} should be rejected`)
+    assert.equal(issue.severity, 'error')
+    assert.equal(result.ok, false)
+  }
+})
+
+test('E104 is an error in default and strict modes', async (t) => {
+  const packageDir = await makePackage(t, {
+    'autobuild/defines': VALID_DEFINES.replace('PKGSEC=utils', 'PKGSEC=not-a-section'),
+  })
+  for (const strict of [false, true]) {
+    const result = await lintPackage({ dir: packageDir, strict })
+    const issue = result.issues.find((entry) => entry.code === 'E104')
+    assert.ok(issue)
+    assert.equal(issue.severity, 'error')
+    assert.equal(result.errorCount, 1)
+    assert.equal(result.ok, false)
+  }
+})
+
 test('a non-existent package directory throws with the path', async () => {
   const missing = join(tmpdir(), `aosc-lint-missing-${process.pid}-${Date.now()}`)
   await assert.rejects(

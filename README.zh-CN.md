@@ -49,7 +49,7 @@ dsh plugin --profile desktop add "$PWD"
 | --- | --- | --- | --- |
 | `aosc_inspect_package` | 解析 `spec` 与 `autobuild/defines`，报告 `autobuild/` 下哪些可选文件存在，并附带 lint 结果 | 否 | 否 |
 | `aosc_lint_package` | 对包目录运行包规则与提交信息规则的静态检查 | 否 | 否 |
-| `aosc_scaffold_package` | 先校验输入，再向 `<treeRoot>/<pkgname>` 写入 `spec` 与 `autobuild/defines`，并对结果执行 lint | 否 | 是——仅该包目录 |
+| `aosc_scaffold_package` | 先校验输入，再向 `<treeRoot>/<packageParent>/<pkgname>` 写入 `spec` 与 `autobuild/defines`，并对结果执行 lint | 否 | 是——仅该包目录 |
 | `aosc_checksum_source` | 以流式方式对每个源码 URL 计算 SHA-256 / SHA-512 / SHA-1，返回可直接写入 `CHKSUMS=` 的字符串 | 是——你传入的 URL | 否，不落盘 |
 | `aosc_topic_plan` | 为一个 topic 起草分支名、提交标题与正文、PR 标题与正文、BuildIt! 命令与检查清单 | 否 | 否 |
 | `aosc_build_plan` | 返回按顺序排列的 `ciel` / `git` / `oma` / `p-vector` 命令计划，含前置条件与说明 | 否 | 否 |
@@ -60,11 +60,11 @@ dsh plugin --profile desktop add "$PWD"
 
 ### `aosc_lint_package`
 
-入参：`{ path, commitMessage?, strict? }`。检查范围覆盖包身份与目录布局（`E101`–`E104`）、`spec` 源码与校验和（`L001`–`L007`）、描述风格（`L008`、`L009`）、`ABTYPE` 与构建文件（`L010`–`L013`、`L017`、`L018`）、patch 命名（`L014`）、`autobuild/*` 脚本中的 shell 变量引用（`L015`）、指向 `/usr/local` 的 override（`L016`）、`PKGDEP` 为空的信息级提示（`L019`），以及 topic 提交格式（`W121`、`W122`）。没有 error 时 `ok` 为真；`strict` 模式下还要求没有 warning。它完全离线：规范 `PKGSEC` 列表是内置快照。
+入参：`{ path, commitMessage?, strict? }`。检查范围覆盖包身份与目录布局（`E101`–`E104`）、`spec` 源码与校验和（`L001`–`L007`）、描述风格（`L008`、`L009`）、`ABTYPE` 与构建文件（`L010`–`L013`、`L017`、`L018`）、patch 命名（`L014`）、`autobuild/*` 脚本中的 shell 变量引用（`L015`）、指向 `/usr/local` 的 override（`L016`）、`PKGDEP` 为空的信息级提示（`L019`），以及 topic 提交格式（`W121`、`W122`）。没有 error 时 `ok` 为真；`strict` 模式下还要求没有 warning。它完全离线：规范 `PKGSEC` 列表是完整的 Autobuild4 内置快照，按完整值精确匹配，包含显式的 `non-free/` 与 `contrib/` 项；无效 section 以 `E104` error 报告。
 
 ### `aosc_scaffold_package`
 
-入参：`{ treeRoot, pkgname, ver, section, description, sources, abtype, depends, buildDepends, recommends, noarch, rel, epoch, overwrite }`。写盘前先校验输入；目标包目录已存在且 `overwrite` 不为 `true` 时拒绝执行。返回两个生成文件的完整文本与 lint 结果，并明确警告 `CHKSUMS="SKIP"` 只是占位、等待真实摘要。源码 URL 里的 `$VER` 会原样保留进 `spec`。
+入参：`{ treeRoot, packageParent?, pkgname, ver, section, description, sources, abtype, depends, buildDepends, recommends, noarch, rel, epoch, overwrite }`。真实 ABBS 树必须传相对 `packageParent`，例如 `app-utils`；第三方层级则传 `packages/runtime-ruby`。绝对路径与 `..` 段会被拒绝；省略 `packageParent` 时保留 `<treeRoot>/<pkgname>` 平面行为，仅用于兼容既有 fixture。写盘前先校验输入；目标包目录已存在且 `overwrite` 不为 `true` 时拒绝执行。返回两个生成文件的完整文本与 lint 结果，并明确警告 `CHKSUMS="SKIP"` 只是占位、等待真实摘要。源码 URL 里的 `$VER` 会原样保留进 `spec`。
 
 ### `aosc_checksum_source`
 
@@ -88,8 +88,8 @@ dsh plugin --profile desktop add "$PWD"
 
 ## 示例提示词
 
-1. `检查 ~/abbs/nano，告诉我提交前哪些 lint 错误会阻塞这个 topic。`
-2. `在 ~/abbs 里为 hello 2.12.1 生成新包脚手架，源码用 https://ftp.gnu.org/gnu/hello/hello-$VER.tar.gz，然后校验这个 URL 并给我可以粘贴的 CHKSUMS 行。`
+1. `检查 ~/abbs/app-utils/hello，告诉我提交前哪些 lint 错误会阻塞这个 topic。`
+2. `在 ~/abbs 里以 app-utils 为 packageParent，为 hello 2.12.1 生成新包脚手架，源码用 https://ftp.gnu.org/gnu/hello/hello-$VER.tar.gz，然后校验这个 URL 并给我可以粘贴的 CHKSUMS 行。`
 3. `规划 nano 7.2 的 build-fix topic：分支名、提交信息、PR 正文，以及 BuildIt! 的 /openpr 命令。`
 
 三条提示词分别对应：第一条走 `aosc_inspect_package` 与 `aosc_lint_package`；第二条走 `aosc_scaffold_package` 加 `aosc_checksum_source`；第三条走 `aosc_topic_plan`。需要完整 Ciel 命令序列时再加 `aosc_build_plan`。
@@ -98,7 +98,7 @@ dsh plugin --profile desktop add "$PWD"
 
 - **不执行 shell。** 任何工具都不会启动 `ciel`、`git`、`oma`、`p-vector` 或 shell。命令只以字符串返回，是否执行由你决定。
 - **唯一的联网路径。** `aosc_checksum_source` 只对你传入的 URL 发起 HTTP(S) GET，跟随重定向，遵守超时（默认 20 秒）与调用方的中止信号，单个源码上限 256 MiB。校验和在流上计算，不保存文件。
-- **唯一的写入路径。** `aosc_scaffold_package` 只在 `<treeRoot>/<pkgname>` 下创建 `spec` 与 `autobuild/defines`，不碰其他位置；目录已存在且未设 `overwrite: true` 时拒绝覆盖。
+- **唯一的写入路径。** `aosc_scaffold_package` 只在 `<treeRoot>/<packageParent>/<pkgname>` 下创建 `spec` 与 `autobuild/defines`，不碰其他位置；目录已存在且未设 `overwrite: true` 时拒绝覆盖。
 - **默认只读。** inspect、lint、topic 规划与构建规划既不写文件也不联网。lint 使用内置 `PKGSEC` 快照，不做实时下载。
 
 ## 范围与边界
