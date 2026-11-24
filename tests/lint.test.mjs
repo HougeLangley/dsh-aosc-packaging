@@ -202,6 +202,31 @@ test('missing spec and defines are E101/E102', async (t) => {
   assert.equal(result.ok, false)
 })
 
+test('autobuild/build with a template ABTYPE is L017 error naming E105', async (t) => {
+  const packageDir = await makePackage(t, { 'autobuild/build': '#!/bin/bash\necho custom build\n' })
+  const result = await lintPackage({ dir: packageDir })
+  const issue = result.issues.find((i) => i.code === 'L017')
+  assert.ok(issue, 'L017 must fire')
+  assert.equal(issue.severity, 'error')
+  assert.equal(issue.file, 'autobuild/build')
+  assert.match(issue.message, /ABTYPE is "autotools".*E105/)
+  assert.ok(result.errorCount >= 1)
+})
+
+test('autobuild/build with no ABTYPE is L017 error about the probe, not E105', async (t) => {
+  const packageDir = await makePackage(t, {
+    'autobuild/defines': VALID_DEFINES.replace('ABTYPE=autotools\n', ''),
+    'autobuild/build': '#!/bin/bash\necho custom build\n',
+  })
+  const result = await lintPackage({ dir: packageDir })
+  const issue = result.issues.find((i) => i.code === 'L017')
+  assert.ok(issue, 'L017 must fire')
+  assert.equal(issue.severity, 'error')
+  assert.match(issue.message, /ABTYPE is not set.*never run autobuild\/build/)
+  assert.doesNotMatch(issue.message, /E105/)
+  assert.ok(codes(result).includes('L010'), 'L010 fires alongside for the missing ABTYPE')
+})
+
 test('script, patch and override rules L014/L015/L016 fire', async (t) => {
   const packageDir = await makePackage(t, {
     'autobuild/prepare': '#!/bin/sh\ncp $SRC $DEST\n',

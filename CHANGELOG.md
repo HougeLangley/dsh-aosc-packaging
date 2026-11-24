@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- `L017` (autobuild/build without `ABTYPE=self`) now states the real Autobuild4 outcome per case: with a template `ABTYPE` the pre-build QA aborts with E105; with no `ABTYPE` E105 does not fire and the build probe guesses a template that never runs the custom script (or dies with "Cannot determine build type"). Severity stays `error` in both cases. Added tests for both cases.
+
 ## [0.1.7] - 2026-11-22
 
 ### Fixed
